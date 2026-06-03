@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.get_full_name }} — Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center p-4">
+                    {% if profile_user.photo %}
+                        <img src="{{ profile_user.photo.url }}" class="rounded-circle mb-3" width="100" height="100" style="object-fit:cover;">
+                    {% else %}
+                        <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center mb-3 mx-auto" style="width:100px;height:100px;">
+                            <i class="bi bi-person-fill fs-1 text-white"></i>
+                        </div>
+                    {% endif %}
+                    <h5 class="fw-bold">{{ profile_user.get_full_name|default:profile_user.email }}</h5>
+                    {% if avg_rating %}
+                        <div class="mb-2">
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= avg_rating %}
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                {% else %}
+                                    <i class="bi bi-star text-muted"></i>
+                                {% endif %}
+                            {% endfor %}
+                            <span class="ms-1 small text-muted">{{ avg_rating }}/5 ({{ reviews.count }} avis)</span>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small">Pas encore d'avis</p>
+                    {% endif %}
+                    {% if profile_user.bio %}<p class="text-muted small">{{ profile_user.bio }}</p>{% endif %}
+                    <p class="text-muted small"><i class="bi bi-calendar3"></i> Membre depuis {{ profile_user.date_joined|date:"F Y" }}</p>
+                    {% if user.is_authenticated and user != profile_user %}
+                        <a href="{% url 'reviews:leave' profile_user.pk %}" class="btn btn-outline-warning btn-sm w-100 mt-2">
+                            <i class="bi bi-star me-1"></i>Laisser un avis
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <h5 class="fw-bold mb-3">Annonces de {{ profile_user.first_name|default:profile_user.email }}</h5>
+            {% if listings %}
+            <div class="row g-3">
+                {% for listing in listings %}
+                <div class="col-sm-6">
+                    <a href="{% url 'listings:detail' listing.pk %}" class="text-decoration-none">
+                        <div class="card listing-card h-100">
+                            {% with listing.get_main_photo as photo %}
+                            {% if photo %}
+                                <img src="{{ photo.image.url }}" class="card-img-top" alt="{{ listing.title }}" style="height:160px;object-fit:cover;">
+                            {% else %}
+                                <div class="bg-light d-flex align-items-center justify-content-center" style="height:160px;">
+                                    <i class="bi bi-image fs-2 text-muted"></i>
+                                </div>
+                            {% endif %}
+                            {% endwith %}
+                            <div class="card-body">
+                                <h6 class="card-title fw-semibold text-dark mb-1">{{ listing.title }}</h6>
+                                <p class="fw-bold text-primary mb-0">{{ listing.price }} MAD</p>
+                                <p class="text-muted small mb-0"><i class="bi bi-geo-alt"></i> {{ listing.city }}</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+                <p class="text-muted">Cet utilisateur n'a pas d'annonces actives.</p>
+            {% endif %}
+
+            {% if reviews %}
+            <h5 class="fw-bold mt-5 mb-3">Avis reçus</h5>
+            {% for review in reviews %}
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <strong class="small">{{ review.reviewer.get_full_name|default:review.reviewer.email }}</strong>
+                        <span>
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= review.rating %}
+                                    <i class="bi bi-star-fill text-warning small"></i>
+                                {% else %}
+                                    <i class="bi bi-star text-muted small"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-0">{{ review.comment|default:"Aucun commentaire." }}</p>
+                    <p class="text-muted" style="font-size:.75rem;">{{ review.created_at|date:"d M Y" }}</p>
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

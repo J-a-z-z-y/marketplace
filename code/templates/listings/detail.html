@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+{% block title %}{{ listing.title }} — Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Accueil</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'listings:list' %}">Annonces</a></li>
+            <li class="breadcrumb-item active">{{ listing.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-md-7">
+            {% if photos %}
+            <div id="listingCarousel" class="carousel slide rounded overflow-hidden shadow-sm" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    {% for photo in photos %}
+                    <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                        <img src="{{ photo.image.url }}" class="d-block w-100" alt="{{ listing.title }}" style="height:420px;object-fit:cover;">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if photos.count > 1 %}
+                <button class="carousel-control-prev" type="button" data-bs-target="#listingCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#listingCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon"></span>
+                </button>
+                <div class="carousel-indicators">
+                    {% for photo in photos %}
+                    <button type="button" data-bs-target="#listingCarousel" data-bs-slide-to="{{ forloop.counter0 }}" {% if forloop.first %}class="active"{% endif %}></button>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="bg-light rounded d-flex align-items-center justify-content-center shadow-sm" style="height:420px;">
+                <i class="bi bi-image fs-1 text-muted"></i>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body p-4">
+                    {% if listing.status == 'Vendu' %}
+                        <span class="badge bg-danger mb-2">VENDU</span>
+                    {% elif listing.status == 'Archivé' %}
+                        <span class="badge bg-secondary mb-2">ARCHIVÉ</span>
+                    {% endif %}
+
+                    <h2 class="fw-bold mb-2">{{ listing.title }}</h2>
+                    <h3 class="text-primary fw-bold mb-3">{{ listing.price }} MAD</h3>
+
+                    <div class="d-flex gap-3 mb-3 text-muted small">
+                        <span><i class="bi bi-geo-alt me-1"></i>{{ listing.city }}</span>
+                        <span><i class="bi bi-tag me-1"></i>{{ listing.category.name|default:"—" }}</span>
+                        <span><i class="bi bi-clock me-1"></i>{{ listing.created_at|date:"d M Y" }}</span>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        {% if listing.owner.photo %}
+                            <img src="{{ listing.owner.photo.url }}" class="rounded-circle" width="48" height="48" style="object-fit:cover;">
+                        {% else %}
+                            <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
+                                <i class="bi bi-person-fill text-white"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <a href="{% url 'accounts:public_profile' listing.owner.pk %}" class="fw-semibold text-dark text-decoration-none">
+                                {{ listing.owner.get_full_name|default:listing.owner.email }}
+                            </a>
+                            <div class="small mt-1">
+                                {% if avg_rating %}
+                                    <span id="stars-container">
+                                        <i class="bi bi-star text-warning star-icon" data-index="1"></i>
+                                        <i class="bi bi-star text-warning star-icon" data-index="2"></i>
+                                        <i class="bi bi-star text-warning star-icon" data-index="3"></i>
+                                        <i class="bi bi-star text-warning star-icon" data-index="4"></i>
+                                        <i class="bi bi-star text-warning star-icon" data-index="5"></i>
+                                    </span>
+                                    <span class="text-muted ms-1">{{ avg_rating|floatformat:1 }}/5</span>
+                                    <script>
+                                        var rounded = {{ avg_rating_rounded }};
+                                        document.querySelectorAll('.star-icon').forEach(function(star) {
+                                            if (parseInt(star.getAttribute('data-index')) <= rounded) {
+                                                star.classList.remove('bi-star');
+                                                star.classList.add('bi-star-fill');
+                                            }
+                                        });
+                                    </script>
+                                {% else %}
+                                    <span class="text-muted">Pas encore noté</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        {% if listing.owner == user %}
+                            <a href="{% url 'listings:edit' listing.pk %}" class="btn btn-outline-primary w-100 mb-2"><i class="bi bi-pencil me-1"></i>Modifier</a>
+                            {% if listing.status == 'Actif' %}
+                                <a href="{% url 'listings:mark_sold' listing.pk %}" class="btn btn-outline-warning w-100 mb-2"><i class="bi bi-check-circle me-1"></i>Marquer vendu</a>
+                            {% endif %}
+                            <a href="{% url 'listings:delete' listing.pk %}" class="btn btn-outline-danger w-100"><i class="bi bi-trash me-1"></i>Supprimer</a>
+                        {% elif listing.status == 'Actif' %}
+                            {% if existing_conversation %}
+                                <a href="{% url 'messaging:conversation' existing_conversation.pk %}" class="btn btn-primary w-100">
+                                    <i class="bi bi-chat-dots me-1"></i>Voir la conversation
+                                </a>
+                            {% else %}
+                                <a href="{% url 'messaging:new' listing.pk %}" class="btn btn-primary w-100">
+                                    <i class="bi bi-chat-dots me-1"></i>Contacter le vendeur
+                                </a>
+                            {% endif %}
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary w-100">
+                            <i class="bi bi-chat-dots me-1"></i>Contacter le vendeur
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Description -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-white fw-semibold border-0">Description</div>
+        <div class="card-body" style="white-space:pre-line;">{{ listing.description }}</div>
+    </div>
+
+    <!-- Laisser un avis -->
+    {% if can_review %}
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-white fw-semibold border-0">
+            <i class="bi bi-star me-2 text-warning"></i>Laisser un avis sur le vendeur
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="submit_review" value="1">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Note</label>
+                    <div class="d-flex gap-2 fs-3">
+                        <i class="bi bi-star text-warning star-btn" data-value="1" style="cursor:pointer;"></i>
+                        <i class="bi bi-star text-warning star-btn" data-value="2" style="cursor:pointer;"></i>
+                        <i class="bi bi-star text-warning star-btn" data-value="3" style="cursor:pointer;"></i>
+                        <i class="bi bi-star text-warning star-btn" data-value="4" style="cursor:pointer;"></i>
+                        <i class="bi bi-star text-warning star-btn" data-value="5" style="cursor:pointer;"></i>
+                    </div>
+                    <input type="hidden" name="rating" id="rating-value" value="">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Commentaire (optionnel)</label>
+                    <textarea name="comment" class="form-control" rows="3" placeholder="Partagez votre expérience..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Publier l'avis</button>
+            </form>
+        </div>
+    </div>
+    {% elif already_reviewed %}
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body text-muted">
+            <i class="bi bi-check-circle text-success me-2"></i>Vous avez déjà laissé un avis pour ce vendeur.
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Avis existants -->
+    {% if reviews %}
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-white fw-semibold border-0">
+            <i class="bi bi-chat-left-quote me-2 text-primary"></i>Avis sur le vendeur
+        </div>
+        <div class="card-body">
+            {% for review in reviews %}
+            <div class="border-bottom pb-3 mb-3">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <strong>{{ review.reviewer.get_full_name|default:review.reviewer.email }}</strong>
+                    <span class="text-muted small">{{ review.created_at|date:"d M Y" }}</span>
+                </div>
+                <div>
+                    <i class="bi {% if 1 <= review.rating %}bi-star-fill{% else %}bi-star{% endif %} text-warning"></i>
+                    <i class="bi {% if 2 <= review.rating %}bi-star-fill{% else %}bi-star{% endif %} text-warning"></i>
+                    <i class="bi {% if 3 <= review.rating %}bi-star-fill{% else %}bi-star{% endif %} text-warning"></i>
+                    <i class="bi {% if 4 <= review.rating %}bi-star-fill{% else %}bi-star{% endif %} text-warning"></i>
+                    <i class="bi {% if 5 <= review.rating %}bi-star-fill{% else %}bi-star{% endif %} text-warning"></i>
+                </div>
+                {% if review.comment %}
+                <p class="mt-1 mb-0 text-muted small">{{ review.comment }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    var stars = document.querySelectorAll('.star-btn');
+    stars.forEach(function(star) {
+        star.addEventListener('click', function() {
+            var val = parseInt(this.getAttribute('data-value'));
+            document.getElementById('rating-value').value = val;
+            stars.forEach(function(s) {
+                if (parseInt(s.getAttribute('data-value')) <= val) {
+                    s.classList.remove('bi-star');
+                    s.classList.add('bi-star-fill');
+                } else {
+                    s.classList.remove('bi-star-fill');
+                    s.classList.add('bi-star');
+                }
+            });
+        });
+        star.addEventListener('mouseover', function() {
+            var val = parseInt(this.getAttribute('data-value'));
+            stars.forEach(function(s) {
+                if (parseInt(s.getAttribute('data-value')) <= val) {
+                    s.classList.remove('bi-star');
+                    s.classList.add('bi-star-fill');
+                } else {
+                    s.classList.remove('bi-star-fill');
+                    s.classList.add('bi-star');
+                }
+            });
+        });
+        star.addEventListener('mouseout', function() {
+            var selected = parseInt(document.getElementById('rating-value').value) || 0;
+            stars.forEach(function(s) {
+                if (parseInt(s.getAttribute('data-value')) <= selected) {
+                    s.classList.remove('bi-star');
+                    s.classList.add('bi-star-fill');
+                } else {
+                    s.classList.remove('bi-star-fill');
+                    s.classList.add('bi-star');
+                }
+            });
+        });
+    });
+</script>
+
+{% endblock %}

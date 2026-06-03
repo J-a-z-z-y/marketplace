@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Laisser un avis — Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-star me-2 text-warning"></i>Laisser un avis</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded">
+                        {% if reviewed_user.photo %}
+                            <img src="{{ reviewed_user.photo.url }}" class="rounded-circle" width="50" height="50" style="object-fit:cover;">
+                        {% else %}
+                            <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center" style="width:50px;height:50px;">
+                                <i class="bi bi-person-fill text-white fs-5"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <p class="fw-semibold mb-0">{{ reviewed_user.get_full_name|default:reviewed_user.email }}</p>
+                            <p class="text-muted small mb-0">Vendeur</p>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Note</label>
+                            <div class="d-flex gap-3 mt-2">
+                                {% for choice in form.rating.field.choices %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="rating" id="rating_{{ choice.0 }}" value="{{ choice.0 }}" {% if form.rating.value == choice.0|stringformat:"s" %}checked{% endif %}>
+                                    <label class="form-check-label" for="rating_{{ choice.0 }}">
+                                        <i class="bi bi-star-fill text-warning"></i> {{ choice.0 }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% if form.rating.errors %}<div class="text-danger small mt-1">{{ form.rating.errors }}</div>{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Commentaire <span class="text-muted fw-normal">(optionnel)</span></label>
+                            {{ form.comment }}
+                        </div>
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-warning px-4 fw-semibold"><i class="bi bi-star me-1"></i>Publier l'avis</button>
+                            <a href="{% url 'accounts:public_profile' reviewed_user.pk %}" class="btn btn-outline-secondary px-4">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

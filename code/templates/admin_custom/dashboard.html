@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard Admin — Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Tableau de bord Admin</h4>
+        <div class="d-flex gap-2">
+            <a href="{% url 'core:admin_listings' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-megaphone me-1"></i>Annonces</a>
+            <a href="{% url 'core:admin_users' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>Utilisateurs</a>
+        </div>
+    </div>
+
+    
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <i class="bi bi-people fs-2 text-primary mb-1"></i>
+                <h3 class="fw-bold mb-0">{{ stats.total_users }}</h3>
+                <p class="text-muted small mb-0">Utilisateurs</p>
+                <p class="text-success small mb-0">{{ stats.active_users }} actifs</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <i class="bi bi-megaphone fs-2 text-success mb-1"></i>
+                <h3 class="fw-bold mb-0">{{ stats.total_listings }}</h3>
+                <p class="text-muted small mb-0">Annonces</p>
+                <p class="text-success small mb-0">{{ stats.active_listings }} actives · {{ stats.sold_listings }} vendues</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <i class="bi bi-star fs-2 text-warning mb-1"></i>
+                <h3 class="fw-bold mb-0">{{ stats.total_reviews }}</h3>
+                <p class="text-muted small mb-0">Avis</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+      
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center border-0">
+                    <span class="fw-semibold"><i class="bi bi-clock-history me-2 text-primary"></i>Dernières annonces</span>
+                    <a href="{% url 'core:admin_listings' %}" class="btn btn-outline-primary btn-sm">Voir tout</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr><th>Titre</th><th>Vendeur</th><th>Statut</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for listing in recent_listings %}
+                            <tr>
+                                <td><a href="{% url 'listings:detail' listing.pk %}" class="text-decoration-none text-dark">{{ listing.title|truncatechars:30 }}</a></td>
+                                <td class="small text-muted">{{ listing.owner.email }}</td>
+                                <td><span class="badge {% if listing.status == 'Actif' %}bg-success{% elif listing.status == 'Vendu' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ listing.status }}</span></td>
+                                <td>
+                                    <a href="{% url 'core:admin_edit_listing' listing.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i></a>
+                                    <a href="{% url 'core:admin_delete_listing' listing.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center border-0">
+                    <span class="fw-semibold"><i class="bi bi-person-plus me-2 text-primary"></i>Nouveaux membres</span>
+                    <a href="{% url 'core:admin_users' %}" class="btn btn-outline-primary btn-sm">Voir tout</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for u in recent_users %}
+                    <div class="list-group-item d-flex align-items-center gap-2 py-2">
+                        <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width:32px;height:32px;">
+                            <i class="bi bi-person-fill text-white small"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <p class="mb-0 small fw-semibold text-truncate">{{ u.get_full_name|default:u.email }}</p>
+                            <p class="mb-0 text-muted" style="font-size:.7rem;">{{ u.date_joined|date:"d M Y" }}</p>
+                        </div>
+                        <a href="{% url 'core:admin_edit_user' u.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

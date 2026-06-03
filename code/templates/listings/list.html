@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}Annonces — Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row g-4">
+        
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-semibold border-0"><i class="bi bi-funnel me-2 text-primary"></i>Filtres</div>
+                <div class="card-body">
+                    <form method="get">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Recherche</label>
+                            {{ form.q }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Catégorie</label>
+                            {{ form.category }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Ville</label>
+                            {{ form.city }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Prix min (MAD)</label>
+                            {{ form.price_min }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Prix max (MAD)</label>
+                            {{ form.price_max }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Trier par</label>
+                            {{ form.sort }}
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Filtrer</button>
+                        <a href="{% url 'listings:list' %}" class="btn btn-outline-secondary w-100 mt-2">Réinitialiser</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="col-md-9">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">{{ page_obj.paginator.count }} annonce{{ page_obj.paginator.count|pluralize }} trouvée{{ page_obj.paginator.count|pluralize }}</h5>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'listings:create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Déposer</a>
+                {% endif %}
+            </div>
+
+            {% if listings %}
+            <div class="row g-4">
+                {% for listing in listings %}
+                <div class="col-sm-6 col-lg-4">
+                    <a href="{% url 'listings:detail' listing.pk %}" class="text-decoration-none">
+                        <div class="card listing-card h-100 position-relative">
+                            {% with listing.get_main_photo as photo %}
+                            {% if photo %}
+                                <img src="{{ photo.image.url }}" class="card-img-top" alt="{{ listing.title }}">
+                            {% else %}
+                                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:200px;">
+                                    <i class="bi bi-image fs-1 text-muted"></i>
+                                </div>
+                            {% endif %}
+                            {% endwith %}
+                            {% if listing.status == 'Vendu' %}
+                                <span class="badge bg-danger position-absolute top-0 end-0 m-2">VENDU</span>
+                            {% endif %}
+                            <div class="card-body">
+                                <h6 class="card-title fw-semibold text-dark mb-1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ listing.title }}</h6>
+                                <p class="fw-bold text-primary mb-1">{{ listing.price }} MAD</p>
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-geo-alt"></i> {{ listing.city }}
+                                    &nbsp;·&nbsp;
+                                    <i class="bi bi-clock"></i> {{ listing.created_at|timesince }}
+                                </p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+
+            
+            {% if page_obj.has_other_pages %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ request.GET.urlencode }}">«</a></li>
+                    {% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                            <a class="page-link" href="?page={{ num }}&{{ request.GET.urlencode }}">{{ num }}</a>
+                        </li>
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ request.GET.urlencode }}">»</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-search fs-1 mb-3 d-block"></i>
+                <p>Aucune annonce trouvée. Essayez d'autres filtres.</p>
+                <a href="{% url 'listings:list' %}" class="btn btn-outline-primary">Voir toutes les annonces</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

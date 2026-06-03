@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Messagerie — Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h4 class="fw-bold mb-4"><i class="bi bi-chat-dots me-2 text-primary"></i>Mes messages</h4>
+
+    {% if conv_data %}
+    <div class="card shadow-sm border-0">
+        <div class="list-group list-group-flush">
+            {% for item in conv_data %}
+            <a href="{% url 'messaging:conversation' item.conversation.pk %}"
+               class="list-group-item list-group-item-action py-3 {% if item.unread %}bg-light{% endif %}">
+                <div class="d-flex align-items-center gap-3">
+                    {% if item.other %}
+                        {% if item.other.user.photo %}
+                            <img src="{{ item.other.user.photo.url }}" class="rounded-circle flex-shrink-0" width="48" height="48" style="object-fit:cover;">
+                        {% else %}
+                            <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px;">
+                                <i class="bi bi-person-fill text-white fs-5"></i>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px;">
+                            <i class="bi bi-person-fill text-white fs-5"></i>
+                        </div>
+                    {% endif %}
+
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold {% if item.unread %}text-primary{% endif %}">
+                                {% if item.other %}{{ item.other.user.get_full_name|default:item.other.user.email }}{% else %}Inconnu{% endif %}
+                            </span>
+                            {% if item.last_msg %}
+                                <span class="text-muted small">{{ item.last_msg.sent_at|timesince }} ago</span>
+                            {% endif %}
+                        </div>
+                        {% if item.conversation.listing %}
+                            <p class="text-muted small mb-0">
+                                <i class="bi bi-tag me-1"></i>{{ item.conversation.listing.title|truncatechars:40 }}
+                            </p>
+                        {% endif %}
+                        {% if item.last_msg %}
+                            <p class="text-muted small mb-0 text-truncate">
+                                {% if item.last_msg.sender == user %}<span class="text-muted">Vous : </span>{% endif %}
+                                {{ item.last_msg.content|truncatechars:50 }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    {% if item.unread %}
+                        <span class="badge bg-primary rounded-pill">{{ item.unread }}</span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-chat-dots fs-1 mb-3 d-block"></i>
+        <p class="mb-3">Aucune conversation pour l'instant.</p>
+        <a href="{% url 'listings:list' %}" class="btn btn-primary">
+            <i class="bi bi-grid me-1"></i>Parcourir les annonces
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
